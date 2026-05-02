@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WanOfWan Pro Store</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial;background:#0a0a0a;color:#fff}
+
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 30px;background:#000;position:sticky;top:0}
+header h1{font-size:20px;letter-spacing:2px}
+nav a{margin:0 10px;color:#fff;text-decoration:none}
+.cart{cursor:pointer}
+
+.hero{padding:60px 20px;text-align:center;background:linear-gradient(#000,#111)}
+.hero h2{font-size:36px}
+
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;padding:20px}
+.card{background:#141414;padding:15px;border-radius:16px;cursor:pointer}
+.card img{width:100%;border-radius:12px}
+
+.btn{margin-top:10px;padding:10px;width:100%;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+.primary{background:#fff;color:#000}
+.secondary{background:#222;color:#fff}
+
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);display:none;justify-content:center;align-items:center}
+.modal-content{background:#111;padding:20px;border-radius:16px;width:90%;max-width:400px}
+
+input, textarea{width:100%;padding:10px;margin:5px 0;background:#222;border:none;color:#fff;border-radius:6px}
+
+.size-select button{margin:5px;padding:8px;border:none;background:#222;color:#fff;border-radius:6px}
+.size-select button.active{background:#fff;color:#000}
+
+.cart-box{position:fixed;right:0;top:0;width:320px;height:100%;background:#111;padding:20px;transform:translateX(100%);transition:.3s}
+.cart-box.active{transform:translateX(0)}
+
+footer{text-align:center;padding:20px;background:#000;margin-top:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>WANOFWAN</h1>
+<nav><a href="#">Shop</a></nav>
+<div class="cart" onclick="toggleCart()">🛒 (<span id="count">0</span>)</div>
+</header>
+
+<section class="hero">
+<h2>PRO STREETWEAR</h2>
+</section>
+
+<section class="products">
+<div class="card" onclick="openProduct('Kids Say Tee',999,'TSHIRT2NDPROTOTYPE(COOLKIDSDSADONTSMOKE).png')">
+<img src="TSHIRT2NDPROTOTYPE(COOLKIDSDSADONTSMOKE).png">
+<h3>Kids Say Don't Smoke Tee</h3>
+<p>₱999</p>
+</div>
+</section>
+
+<!-- PRODUCT MODAL -->
+<div class="modal" id="productModal">
+<div class="modal-content">
+<img id="modalImg">
+<h2 id="modalName"></h2>
+<p id="modalPrice"></p>
+
+<div class="size-select">
+<p>Select Size:</p>
+<button onclick="selectSize(this,'S')">S</button>
+<button onclick="selectSize(this,'M')">M</button>
+<button onclick="selectSize(this,'L')">L</button>
+<button onclick="selectSize(this,'XL')">XL</button>
+</div>
+
+<button class="btn primary" onclick="addToCart()">Add to Cart</button>
+<button class="btn secondary" onclick="closeModal()">Close</button>
+</div>
+</div>
+
+<!-- CART -->
+<div class="cart-box" id="cartBox">
+<h2>Your Cart</h2>
+<ul id="cartItems"></ul>
+<h3>Total: ₱<span id="total">0</span></h3>
+<button class="btn primary" onclick="openCheckout()">Checkout</button>
+</div>
+
+<!-- CHECKOUT FORM -->
+<div class="modal" id="checkoutModal">
+<div class="modal-content">
+<h2>Checkout</h2>
+<input id="name" placeholder="Full Name">
+<input id="phone" placeholder="Phone Number">
+<textarea id="address" placeholder="Address"></textarea>
+
+<p>Payment Method:</p>
+<select id="payment" style="width:100%;padding:10px;background:#222;color:#fff">
+<option>Cash on Delivery</option>
+<option>GCash</option>
+</select>
+
+<button class="btn primary" onclick="placeOrder()">Place Order</button>
+<button class="btn secondary" onclick="closeCheckout()">Cancel</button>
+</div>
+</div>
+
+<footer>© 2026 WanOfWan</footer>
+
+<script>
+let cart=[];
+let currentProduct=null;
+let selectedSize="";
+
+function openProduct(name,price,img){
+  currentProduct={name,price,img};
+  modalName.textContent=name;
+  modalPrice.textContent='₱'+price;
+  modalImg.src=img;
+  productModal.style.display='flex';
+}
+
+function closeModal(){productModal.style.display='none'}
+
+function selectSize(btn,size){
+  selectedSize=size;
+  document.querySelectorAll('.size-select button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function addToCart(){
+  if(!selectedSize){alert('Select size');return}
+  cart.push({...currentProduct,size:selectedSize});
+  updateCart();
+  closeModal();
+}
+
+function updateCart(){
+  let list=cartItems; let total=0; list.innerHTML='';
+  cart.forEach(item=>{
+    total+=item.price;
+    let li=document.createElement('li');
+    li.textContent=`${item.name} (${item.size}) - ₱${item.price}`;
+    list.appendChild(li);
+  });
+  totalEl.textContent=total;
+  count.textContent=cart.length;
+}
+
+function toggleCart(){cartBox.classList.toggle('active')}
+
+function openCheckout(){
+  if(cart.length===0){alert('Cart empty');return}
+  checkoutModal.style.display='flex';
+}
+
+function closeCheckout(){checkoutModal.style.display='none'}
+
+function placeOrder(){
+  let order={
+    name:name.value,
+    phone:phone.value,
+    address:address.value,
+    payment:payment.value,
+    items:cart,
+    total:totalEl.textContent,
+    date:new Date().toLocaleString()
+  };
+
+  let orders=JSON.parse(localStorage.getItem('orders')||'[]');
+  orders.push(order);
+  localStorage.setItem('orders',JSON.stringify(orders));
+
+  alert('Order placed successfully!');
+  cart=[];updateCart();
+  closeCheckout();
+}
+
+// shortcuts
+let modalName=document.getElementById('modalName');
+let modalPrice=document.getElementById('modalPrice');
+let modalImg=document.getElementById('modalImg');
+let productModal=document.getElementById('productModal');
+let cartItems=document.getElementById('cartItems');
+let totalEl=document.getElementById('total');
+let count=document.getElementById('count');
+let cartBox=document.getElementById('cartBox');
+let checkoutModal=document.getElementById('checkoutModal');
+</script>
+
+</body>
+</html>
